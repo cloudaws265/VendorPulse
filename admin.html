@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>VendorPulse Admin · Canara Bank RO Bengaluru North</title>
+<meta name="theme-color" content="#0A2647">
+<link rel="manifest" href="admin-manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.js"></script>
+<style>
+  :root{
+    --navy:#0A2647; --navy-deep:#06182f; --gold:#D4AF37; --gold-soft:#f3e3ad;
+    --bg:#F6F7FB; --surface:#FFFFFF; --line:#E4E8F0; --text:#16213E; --muted:#6B7686;
+    --good:#1E7E34; --good-bg:#E8F5E9; --warn:#B8860B; --warn-bg:#FFF6DE;
+    --bad:#B3261E; --bad-bg:#FDECEA; --prog:#1A56A0; --prog-bg:#E9F1FC;
+    --radius:14px; --shadow:0 1px 2px rgba(10,38,71,.06),0 4px 16px rgba(10,38,71,.06);
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;}
+  h1,h2,h3,.display{font-family:'Outfit',sans-serif;}
+  button{font-family:'Inter',sans-serif;cursor:pointer;}
+
+  /* ===== LOGIN GATE ===== */
+  #loginScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;
+    background:linear-gradient(135deg,var(--navy) 0%,var(--navy-deep) 100%);}
+  .login-card{background:#fff;border-radius:18px;padding:30px 24px;width:100%;max-width:380px;box-shadow:0 10px 40px rgba(0,0,0,.25);}
+  .login-mark{width:46px;height:46px;border-radius:12px;background:var(--gold);color:var(--navy);
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;margin-bottom:14px;font-family:'Outfit',sans-serif;}
+  .login-card h2{margin:0 0 4px;font-size:20px;}
+  .login-card p{margin:0 0 20px;font-size:13px;color:var(--muted);}
+  .login-card input{width:100%;padding:13px;border-radius:10px;border:1.5px solid var(--line);font-size:15px;margin-bottom:12px;}
+  .login-card button{width:100%;padding:13px;background:var(--navy);color:#fff;border:none;border-radius:10px;font-weight:700;font-size:15px;}
+  .login-err{color:var(--bad);font-size:13px;margin-top:8px;text-align:center;}
+
+  /* ===== APP SHELL ===== */
+  #adminApp{display:none;}
+  header.top{background:linear-gradient(135deg,var(--navy) 0%,var(--navy-deep) 100%);color:#fff;padding:16px 16px 36px;position:relative;overflow:hidden;}
+  header.top::after{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,rgba(212,175,55,.25),transparent 70%);}
+  .brand-row{display:flex;align-items:center;justify-content:space-between;}
+  .brand-left{display:flex;align-items:center;gap:10px;}
+  .brand-mark{width:32px;height:32px;border-radius:8px;background:var(--gold);color:var(--navy);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;font-family:'Outfit',sans-serif;}
+  .brand-text{font-size:12px;letter-spacing:.04em;color:#cfd9ec;font-weight:500;}
+  .logout-btn{background:rgba(255,255,255,.12);border:none;color:#fff;font-size:12px;font-weight:600;padding:7px 12px;border-radius:8px;}
+  h1.page-title{font-size:21px;font-weight:700;margin:14px 0 0;}
+
+  .shell{max-width:760px;margin:0 auto;padding:0 14px 40px;}
+
+  .stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:-22px;position:relative;z-index:2;}
+  .stat-card{background:#fff;border-radius:12px;padding:11px 6px;text-align:center;box-shadow:var(--shadow);border:1px solid var(--line);}
+  .stat-num{font-size:19px;font-weight:800;font-family:'Outfit',sans-serif;}
+  .stat-label{font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em;margin-top:2px;}
+
+  .tabs{display:flex;gap:6px;margin:22px 0 16px;background:#fff;padding:4px;border-radius:12px;border:1px solid var(--line);overflow-x:auto;}
+  .tabs button{flex:0 0 auto;background:none;border:none;padding:10px 14px;font-size:13px;font-weight:700;color:var(--muted);border-radius:9px;white-space:nowrap;}
+  .tabs button.active{background:var(--navy);color:#fff;}
+
+  .alert-banner{background:var(--warn-bg);border:1px solid #f0dca0;border-radius:12px;padding:11px 13px;margin-top:14px;
+    font-size:13px;color:#7a5c0a;font-weight:600;display:flex;align-items:center;gap:8px;}
+
+  .panel{display:none;}
+  .panel.active{display:block;}
+
+  .toolbar{display:flex;gap:8px;margin-bottom:14px;}
+  .toolbar input{flex:1;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);font-size:14px;}
+  .btn-primary{background:var(--navy);color:#fff;border:none;border-radius:10px;padding:10px 16px;font-weight:700;font-size:13.5px;white-space:nowrap;}
+  .btn-secondary{background:#fff;color:var(--navy);border:1.5px solid var(--line);border-radius:10px;padding:9px 14px;font-weight:700;font-size:13px;}
+  .btn-danger{background:var(--bad-bg);color:var(--bad);border:none;border-radius:8px;padding:8px 12px;font-weight:700;font-size:12.5px;}
+
+  .chip-row{display:flex;gap:7px;overflow-x:auto;margin-bottom:14px;padding-bottom:2px;}
+  .chip{flex-shrink:0;font-size:12px;font-weight:700;padding:7px 13px;border-radius:20px;background:#fff;border:1.5px solid var(--line);color:var(--muted);white-space:nowrap;}
+  .chip.active{background:var(--navy);color:#fff;border-color:var(--navy);}
+
+  .v-card{background:#fff;border:1px solid var(--line);border-radius:13px;padding:14px;margin-bottom:10px;box-shadow:var(--shadow);}
+  .v-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;}
+  .v-card h3{margin:0 0 2px;font-size:15.5px;}
+  .v-cat-tag{font-size:10.5px;font-weight:700;color:var(--navy);background:#EEF2FA;padding:2px 8px;border-radius:6px;}
+  .v-meta{font-size:12.5px;color:var(--muted);margin-top:6px;line-height:1.5;}
+  .v-actions{display:flex;gap:7px;margin-top:11px;}
+  .status-tag{font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:6px;}
+  .status-tag.active{background:var(--good-bg);color:var(--good);}
+  .status-tag.inactive{background:var(--bad-bg);color:var(--bad);}
+  .status-tag.blacklisted{background:#3a3a3a;color:#fff;}
+
+  .score-stats{display:flex;gap:8px;margin-top:10px;}
+  .score-stat{flex:1;background:var(--bg);border-radius:8px;padding:8px 4px;text-align:center;}
+  .score-stat .num{font-size:15px;font-weight:800;font-family:'Outfit',sans-serif;}
+  .score-stat .lbl{font-size:9.5px;color:var(--muted);font-weight:600;text-transform:uppercase;margin-top:1px;}
+  .amc-badge{font-size:10px;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--warn-bg);color:var(--warn);margin-top:6px;display:inline-block;}
+  .amc-badge.expired{background:var(--bad-bg);color:var(--bad);}
+
+  .complaint-card{background:#fff;border:1px solid var(--line);border-radius:13px;padding:14px;margin-bottom:10px;box-shadow:var(--shadow);}
+  .cc-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;}
+  .cc-subject{font-weight:700;font-size:14.5px;margin:0 0 3px;}
+  .cc-meta{font-size:12px;color:var(--muted);line-height:1.5;margin-top:4px;}
+  .status-pill{font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;white-space:nowrap;border:none;cursor:pointer;font-family:'Inter',sans-serif;}
+  .status-pill.open{background:var(--bad-bg);color:var(--bad);}
+  .status-pill.in_progress{background:var(--prog-bg);color:var(--prog);}
+  .status-pill.resolved,.status-pill.closed{background:var(--good-bg);color:var(--good);}
+  .priority-tag{font-size:10px;font-weight:700;padding:2px 7px;border-radius:5px;text-transform:uppercase;}
+  .priority-tag.urgent{background:#3a0d0d;color:#ff8a80;}
+  .priority-tag.high{background:var(--bad-bg);color:var(--bad);}
+  .priority-tag.normal{background:#EEF2FA;color:var(--navy);}
+  .priority-tag.low{background:#F1F3F6;color:var(--muted);}
+
+  .empty{text-align:center;padding:34px 16px;color:var(--muted);font-size:13.5px;}
+
+  /* Modal */
+  .overlay{position:fixed;inset:0;background:rgba(10,20,40,.5);display:none;align-items:flex-end;justify-content:center;z-index:50;}
+  .overlay.show{display:flex;}
+  .modal{background:#fff;width:100%;max-width:640px;border-radius:18px 18px 0 0;padding:20px 18px 26px;max-height:90vh;overflow-y:auto;animation:slideUp .25s ease;}
+  @keyframes slideUp{from{transform:translateY(30px);opacity:0;}to{transform:translateY(0);opacity:1;}}
+  .modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+  .modal-head h3{margin:0;font-size:17px;}
+  .modal-close{width:30px;height:30px;border-radius:50%;background:var(--bg);border:none;display:flex;align-items:center;justify-content:center;color:var(--muted);}
+  .field{margin-bottom:13px;}
+  .field label{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;}
+  .field input, .field textarea, .field select{width:100%;padding:11px 12px;border-radius:10px;border:1.5px solid var(--line);font-size:14.5px;margin-top:6px;font-family:'Inter',sans-serif;}
+  .field-row{display:flex;gap:10px;}
+  .field-row .field{flex:1;}
+  .submit-btn{width:100%;background:var(--navy);color:#fff;border:none;border-radius:10px;padding:13px;font-weight:700;font-size:15px;margin-top:6px;}
+  .submit-btn:disabled{opacity:.5;}
+  .form-msg{font-size:13px;text-align:center;margin-top:10px;font-weight:600;}
+  .form-msg.err{color:var(--bad);}
+  .form-msg.ok{color:var(--good);}
+
+  .contact-edit-row{display:flex;gap:8px;align-items:center;background:var(--bg);border-radius:10px;padding:9px 10px;margin-bottom:8px;}
+  .contact-edit-row .ce-info{flex:1;font-size:13px;}
+  .contact-edit-row .ce-info b{font-weight:700;}
+  .contact-edit-row .ce-info span{display:block;color:var(--muted);font-size:11.5px;}
+  .mini-del{background:none;border:none;color:var(--bad);font-size:18px;line-height:1;padding:4px;}
+  .add-contact-row{border-top:1px dashed var(--line);padding-top:12px;margin-top:6px;}
+  .add-contact-row h4{font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 10px;}
+
+  .cat-manage{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px;}
+  .cat-tag-edit{display:flex;align-items:center;gap:6px;background:#fff;border:1.5px solid var(--line);border-radius:20px;padding:5px 6px 5px 12px;font-size:12.5px;font-weight:600;}
+  .cat-tag-edit button{background:none;border:none;color:var(--bad);font-size:14px;padding:0 4px;}
+
+  footer.foot{text-align:center;font-size:11px;color:var(--muted);padding:10px 0;}
+</style>
+</head>
+<body>
+
+<!-- ===== LOGIN ===== -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-mark">V</div>
+    <h2>VendorPulse Admin</h2>
+    <p>RO Bengaluru North · Authorised access only</p>
+    <input type="password" id="adminPassword" placeholder="Admin password" onkeydown="if(event.key==='Enter')login()">
+    <button class="btn-primary" style="background:var(--navy);" onclick="login()">Sign In</button>
+    <div class="login-err" id="loginErr"></div>
+  </div>
+</div>
+
+<!-- ===== ADMIN APP ===== -->
+<div id="adminApp">
+  <header class="top">
+    <div class="shell" style="padding:0;">
+      <div class="brand-row">
+        <div class="brand-left">
+          <div class="brand-mark">V</div>
+          <div class="brand-text">CANARA BANK · RO BENGALURU NORTH</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="logout-btn" id="installBtn" onclick="installApp()" style="display:none;">📲 Install</button>
+          <button class="logout-btn" onclick="openSettingsModal()" title="Settings">⚙</button>
+          <button class="logout-btn" onclick="logout()">Logout</button>
+        </div>
+      </div>
+      <h1 class="page-title">VendorPulse Admin</h1>
+    </div>
+  </header>
+
+  <div class="shell">
+    <div class="stat-row">
+      <div class="stat-card"><div class="stat-num" id="statVendors">–</div><div class="stat-label">Vendors</div></div>
+      <div class="stat-card"><div class="stat-num" id="statOpen" style="color:var(--bad);">–</div><div class="stat-label">Open</div></div>
+      <div class="stat-card"><div class="stat-num" id="statProgress" style="color:var(--prog);">–</div><div class="stat-label">In Progress</div></div>
+      <div class="stat-card"><div class="stat-num" id="statResolved" style="color:var(--good);">–</div><div class="stat-label">Resolved</div></div>
+    </div>
+
+    <div id="amcAlertBanner"></div>
+
+    <div class="tabs">
+      <button class="active" data-tab="vendors">Vendors</button>
+      <button data-tab="complaints">Complaints</button>
+      <button data-tab="categories">Categories</button>
+      <button data-tab="branches">Branches</button>
+      <button data-tab="scorecard">Scorecard</button>
+    </div>
+
+    <!-- ===== VENDORS PANEL ===== -->
+    <div class="panel active" id="panel-vendors">
+      <div class="toolbar">
+        <input id="vendorSearch" placeholder="Search vendors…">
+        <button class="btn-primary" onclick="openVendorModal()">+ Add Vendor</button>
+      </div>
+      <div class="toolbar">
+        <button class="btn-secondary" style="flex:1;" onclick="document.getElementById('vendorImportFile').click()">📥 Import from Excel</button>
+        <button class="btn-secondary" style="flex:1;" onclick="downloadVendorTemplate()">⬇ Template</button>
+        <button class="btn-secondary" style="flex:1;" onclick="exportVendorsExcel()">📊 Export List</button>
+        <input type="file" id="vendorImportFile" accept=".xlsx,.xls" style="display:none" onchange="handleVendorImport(event)">
+      </div>
+      <div id="vendorListAdmin"><div class="empty">Loading…</div></div>
+    </div>
+
+    <!-- ===== COMPLAINTS PANEL ===== -->
+    <div class="panel" id="panel-complaints">
+      <div class="chip-row" id="statusChips">
+        <div class="chip active" data-status="">All</div>
+        <div class="chip" data-status="open">Open</div>
+        <div class="chip" data-status="in_progress">In Progress</div>
+        <div class="chip" data-status="resolved">Resolved</div>
+        <div class="chip" data-status="closed">Closed</div>
+      </div>
+      <div class="toolbar">
+        <button class="btn-secondary" style="flex:1;" onclick="exportComplaintsExcel()">📊 Export Excel</button>
+        <button class="btn-secondary" style="flex:1;" onclick="exportComplaintsPDF()">📄 Export PDF</button>
+      </div>
+      <div id="complaintListAdmin"><div class="empty">Loading…</div></div>
+    </div>
+
+    <!-- ===== CATEGORIES PANEL ===== -->
+    <div class="panel" id="panel-categories">
+      <div class="toolbar">
+        <input id="newCategoryInput" placeholder="New category name…">
+        <button class="btn-primary" onclick="addCategory()">+ Add</button>
+      </div>
+      <div class="cat-manage" id="categoryManageList"></div>
+    </div>
+
+    <!-- ===== BRANCHES PANEL (GPS location) ===== -->
+    <div class="panel" id="panel-branches">
+      <div class="toolbar">
+        <input id="branchLocSearch" placeholder="Search branch or DPCD…">
+      </div>
+      <div id="branchLocList"><div class="empty">Loading…</div></div>
+    </div>
+
+    <!-- ===== SCORECARD PANEL (vendor performance) ===== -->
+    <div class="panel" id="panel-scorecard">
+      <div class="toolbar">
+        <input id="scorecardSearch" placeholder="Search vendor…">
+      </div>
+      <div id="scorecardList"><div class="empty">Loading…</div></div>
+    </div>
+
+    <footer class="foot">Created by Pawan Singh · 894257</footer>
+  </div>
+</div>
+
+<!-- ===== VENDOR MODAL ===== -->
+<div class="overlay" id="vendorOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="vendorModalTitle">Add Vendor</h3>
+      <button class="modal-close" onclick="closeVendorModal()">✕</button>
+    </div>
+    <input type="hidden" id="vendorId">
+
+    <div class="field">
+      <label>Company Name *</label>
+      <input id="vCompanyName" placeholder="e.g. Sharma Enterprises">
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Category</label>
+        <input type="text" id="vCategory" list="categoryDatalist" placeholder="Type to search or add new">
+        <datalist id="categoryDatalist"></datalist>
+      </div>
+      <div class="field">
+        <label>Status</label>
+        <select id="vStatus">
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+          <option value="blacklisted">Blacklisted</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label>Deals In</label>
+      <textarea id="vDealsIn" rows="2" placeholder="Products/services offered"></textarea>
+    </div>
+    <div class="field">
+      <label>Address</label>
+      <textarea id="vAddress" rows="2"></textarea>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>GST No.</label>
+        <input id="vGst">
+      </div>
+      <div class="field">
+        <label>Empanelment No.</label>
+        <input id="vEmpanelment">
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Website</label>
+        <input id="vWebsite" placeholder="https://">
+      </div>
+      <div class="field">
+        <label>AMC / Contract Expiry</label>
+        <input type="date" id="vAmcExpiry">
+      </div>
+    </div>
+    <div class="field">
+      <label>Notes</label>
+      <textarea id="vNotes" rows="2"></textarea>
+    </div>
+    <div class="field">
+      <label>Contract/Agreement Document (PDF)</label>
+      <input type="file" id="vContractFile" accept=".pdf">
+      <div id="vContractExisting" style="font-size:12.5px;margin-top:6px;"></div>
+    </div>
+
+    <button class="submit-btn" id="saveVendorBtn" onclick="saveVendor()">Save Vendor</button>
+    <div class="form-msg" id="vendorFormMsg"></div>
+
+    <div id="contactsSection" style="display:none;">
+      <div class="add-contact-row">
+        <h4>Contact Persons</h4>
+        <div id="contactsListEdit"></div>
+        <div class="field-row" style="margin-top:10px;">
+          <div class="field"><input id="newContactName" placeholder="Name"></div>
+          <div class="field"><input id="newContactRole" placeholder="Role"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><input id="newContactMobile" placeholder="Mobile" maxlength="10"></div>
+          <div class="field"><input id="newContactEmail" placeholder="Email (optional)"></div>
+        </div>
+        <button class="btn-secondary" style="width:100%;" onclick="addContact()">+ Add Contact</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SETTINGS MODAL ===== -->
+<div class="overlay" id="settingsOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Settings</h3>
+      <button class="modal-close" onclick="closeSettingsModal()">✕</button>
+    </div>
+    <div class="field">
+      <label>Admin WhatsApp Number (for new-complaint alerts)</label>
+      <input type="tel" id="settingsWhatsapp" placeholder="10-digit mobile, no country code" maxlength="10">
+    </div>
+    <button class="submit-btn" onclick="saveSettings()">Save</button>
+    <div class="form-msg" id="settingsMsg"></div>
+  </div>
+</div>
+<div class="overlay" id="complaintOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Complaint Detail</h3>
+      <button class="modal-close" onclick="closeComplaintDetail()">✕</button>
+    </div>
+    <div id="complaintDetailBody"></div>
+  </div>
+</div>
+
+<!-- ===== BRANCH LOCATION MODAL ===== -->
+<div class="overlay" id="branchLocOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Edit Branch Location</h3>
+      <button class="modal-close" onclick="closeBranchLocModal()">✕</button>
+    </div>
+    <input type="hidden" id="branchLocId">
+    <input type="hidden" id="branchLocDpcd">
+    <div id="branchLocName" style="font-size:13px;color:var(--muted);margin-bottom:14px;"></div>
+    <div class="field-row">
+      <div class="field"><label>Latitude</label><input type="number" step="0.000001" id="branchLocLat" placeholder="13.018061"></div>
+      <div class="field"><label>Longitude</label><input type="number" step="0.000001" id="branchLocLng" placeholder="77.653975"></div>
+    </div>
+    <button class="submit-btn" onclick="saveBranchLocation()">Save Location</button>
+    <div class="form-msg" id="branchLocMsg"></div>
+  </div>
+</div>
+
+<script>
+// ===================== CONFIG =====================
+const SUPABASE_URL = 'https://ffbyevyaghwhudeunadc.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZmYnlldnlhZ2h3aHVkZXVuYWRjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE2Nzc5NDgsImV4cCI6MjA5NzI1Mzk0OH0.LeRflHXlrkYKvJBwVdWh19FRMR19Slhtdj1Sd7wGj1s';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+let allVendorsAdmin = [];
+let allCategoriesAdmin = [];
+let editingContacts = [];
+let activeComplaintStatus = '';
+let activeComplaintId = null;
+
+// ===================== SETTINGS =====================
+async function openSettingsModal(){
+  const { data } = await sb.from('vendor_admin').select('notify_whatsapp').eq('id', 1).maybeSingle();
+  document.getElementById('settingsWhatsapp').value = data?.notify_whatsapp || '';
+  document.getElementById('settingsMsg').textContent = '';
+  document.getElementById('settingsOverlay').classList.add('show');
+}
+function closeSettingsModal(){ document.getElementById('settingsOverlay').classList.remove('show'); }
+
+async function saveSettings(){
+  const number = document.getElementById('settingsWhatsapp').value.trim();
+  const msg = document.getElementById('settingsMsg');
+  const { error } = await sb.from('vendor_admin').update({ notify_whatsapp: number }).eq('id', 1);
+  if(error){ console.error(error); msg.textContent = 'Could not save: '+error.message; msg.className = 'form-msg err'; return; }
+  msg.textContent = 'Saved.';
+  msg.className = 'form-msg ok';
+  setTimeout(closeSettingsModal, 700);
+}
+
+// ===================== AUTH =====================
+async function login(){
+  const pwd = document.getElementById('adminPassword').value;
+  const errEl = document.getElementById('loginErr');
+  errEl.textContent = '';
+  if(!pwd){ errEl.textContent = 'Enter password'; return; }
+  const { data, error } = await sb.rpc('verify_vendor_admin_password', { input_password: pwd });
+  if(error || data !== true){
+    console.error('Admin login failed:', error);
+    errEl.textContent = 'Incorrect password';
+    return;
+  }
+  sessionStorage.setItem('vendor_admin_auth', 'true');
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('adminApp').style.display = 'block';
+  initAdmin();
+}
+function logout(){
+  sessionStorage.removeItem('vendor_admin_auth');
+  location.reload();
+}
+if(sessionStorage.getItem('vendor_admin_auth') === 'true'){
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('adminApp').style.display = 'block';
+  initAdmin();
+}
+
+// ===================== INIT =====================
+async function initAdmin(){
+  await loadCategoriesAdmin();
+  await loadVendorsAdmin();
+  await loadStats();
+  await loadComplaintsAdmin();
+  await loadBranchesAdmin();
+  await loadScorecard();
+  bindAdminEvents();
+}
+
+async function loadStats(){
+  const { count: vCount } = await sb.from('vendor_vendors').select('*', { count:'exact', head:true }).eq('status','active');
+  const { count: oCount } = await sb.from('vendor_complaints').select('*', { count:'exact', head:true }).eq('status','open');
+  const { count: pCount } = await sb.from('vendor_complaints').select('*', { count:'exact', head:true }).eq('status','in_progress');
+  const { count: rCount } = await sb.from('vendor_complaints').select('*', { count:'exact', head:true }).in('status',['resolved','closed']);
+  document.getElementById('statVendors').textContent = vCount ?? 0;
+  document.getElementById('statOpen').textContent = oCount ?? 0;
+  document.getElementById('statProgress').textContent = pCount ?? 0;
+  document.getElementById('statResolved').textContent = rCount ?? 0;
+}
+
+// ===================== CATEGORIES =====================
+async function loadCategoriesAdmin(){
+  const { data } = await sb.from('vendor_categories').select('*').order('display_order');
+  allCategoriesAdmin = data || [];
+  const datalist = document.getElementById('categoryDatalist');
+  datalist.innerHTML = allCategoriesAdmin.map(c=>`<option value="${esc(c.name)}">`).join('');
+  renderCategoryManage();
+}
+function renderCategoryManage(){
+  const container = document.getElementById('categoryManageList');
+  if(allCategoriesAdmin.length === 0){ container.innerHTML = '<div class="empty">No categories yet</div>'; return; }
+  container.innerHTML = allCategoriesAdmin.map(c=>`
+    <div class="cat-tag-edit">${esc(c.name)}<button onclick="deleteCategory(${c.id})">✕</button></div>
+  `).join('');
+}
+async function addCategory(){
+  const input = document.getElementById('newCategoryInput');
+  const name = input.value.trim();
+  if(!name) return;
+  const { error } = await sb.from('vendor_categories').insert({ name, display_order: allCategoriesAdmin.length });
+  if(error){ console.error('Add category failed:', error); alert('Could not add: '+error.message); return; }
+  input.value = '';
+  await loadCategoriesAdmin();
+}
+async function deleteCategory(id){
+  if(!confirm('Delete this category? Vendors using it will keep their data but lose the category tag.')) return;
+  await sb.from('vendor_categories').delete().eq('id', id);
+  await loadCategoriesAdmin();
+}
+
+// ===================== BRANCH LOCATIONS (GPS) =====================
+let allBranchesAdmin = [];
+
+async function loadBranchesAdmin(){
+  const { data, error } = await sb.from('branches').select('id,dpcd,name,lat,lng').order('name');
+  if(error){ console.error('loadBranchesAdmin failed:', error); return; }
+  allBranchesAdmin = data || [];
+  renderBranchesAdmin();
+}
+
+function renderBranchesAdmin(){
+  const search = (document.getElementById('branchLocSearch')?.value || '').toLowerCase();
+  const list = allBranchesAdmin.filter(b => !search || b.name.toLowerCase().includes(search) || (b.dpcd||'').includes(search));
+  const container = document.getElementById('branchLocList');
+  if(list.length === 0){ container.innerHTML = '<div class="empty">No branches found</div>'; return; }
+  container.innerHTML = list.map(b=>`
+    <div class="v-card">
+      <div class="v-card-top">
+        <div><h3>${esc(b.name)}</h3><div class="v-meta">DPCD: ${esc(b.dpcd)}</div></div>
+        ${(b.lat && b.lng) ? `<span class="status-tag active">Set</span>` : `<span class="status-tag inactive">Missing</span>`}
+      </div>
+      <div class="v-meta">${(b.lat && b.lng) ? `Lat: ${b.lat}, Lng: ${b.lng}` : 'No coordinates set yet'}</div>
+      <div class="v-actions">
+        <button class="btn-secondary" onclick="openBranchLocModal(${b.id})">Edit Location</button>
+        ${(b.lat && b.lng) ? `<button class="btn-secondary" onclick="window.open('https://www.google.com/maps?q=${b.lat},${b.lng}','_blank')">View on Map</button>` : ''}
+        <button class="btn-danger" onclick="resetBranchPin('${b.dpcd}','${esc(b.name).replace(/'/g,"\\'")}')">Reset PIN</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openBranchLocModal(id){
+  const b = allBranchesAdmin.find(x=>x.id===id);
+  if(!b) return;
+  document.getElementById('branchLocId').value = b.id;
+  document.getElementById('branchLocDpcd').value = b.dpcd;
+  document.getElementById('branchLocName').textContent = `${b.name} (DPCD: ${b.dpcd})`;
+  document.getElementById('branchLocLat').value = b.lat ?? '';
+  document.getElementById('branchLocLng').value = b.lng ?? '';
+  document.getElementById('branchLocMsg').textContent = '';
+  document.getElementById('branchLocOverlay').classList.add('show');
+}
+function closeBranchLocModal(){ document.getElementById('branchLocOverlay').classList.remove('show'); }
+
+async function saveBranchLocation(){
+  const id = document.getElementById('branchLocId').value;
+  const dpcd = document.getElementById('branchLocDpcd').value;
+  const lat = parseFloat(document.getElementById('branchLocLat').value);
+  const lng = parseFloat(document.getElementById('branchLocLng').value);
+  const msg = document.getElementById('branchLocMsg');
+
+  if(isNaN(lat) || isNaN(lng)){ msg.textContent = 'Enter valid latitude and longitude.'; msg.className = 'form-msg err'; return; }
+
+  const b = allBranchesAdmin.find(x=>x.id===Number(id));
+
+  const { error: e1 } = await sb.from('branches').update({ lat, lng, updated_at: new Date().toISOString() }).eq('id', id);
+  if(e1){ console.error('Save branch location failed:', e1); msg.textContent = 'Could not save: '+e1.message; msg.className = 'form-msg err'; return; }
+
+  // Keep RON Navigator's table (preferred GPS source for vendor app) in sync too
+  const { error: e2 } = await sb.from('ron_branches').upsert(
+    { dpcd, name: b.name, lat, lng, updated_at: new Date().toISOString() },
+    { onConflict: 'dpcd' }
+  );
+  if(e2) console.error('ron_branches sync failed (non-fatal):', e2);
+
+  msg.textContent = 'Location saved.';
+  msg.className = 'form-msg ok';
+  await loadBranchesAdmin();
+  setTimeout(closeBranchLocModal, 700);
+}
+
+async function resetBranchPin(dpcd, name){
+  if(!confirm(`Reset PIN for ${name} back to default (1234)? The branch will be required to set a new PIN on their next login.`)) return;
+  const { data, error } = await sb.rpc('admin_reset_vendor_branch_pin', { p_dpcd: dpcd, p_new_pin: '1234' });
+  if(error || data !== true){
+    console.error('Reset PIN failed:', error);
+    alert('Could not reset PIN: ' + (error?.message || 'branch auth record not found for this DPCD'));
+    return;
+  }
+  alert(`PIN for ${name} has been reset to 1234. They'll be prompted to set a new PIN on next login.`);
+}
+
+// ===================== VENDOR PERFORMANCE SCORECARD =====================
+let scorecardData = [];
+
+async function loadScorecard(){
+  const { data, error } = await sb.from('vendor_complaints').select('vendor_id,status,raised_at,resolved_at,branch_rating');
+  if(error){ console.error('loadScorecard failed:', error); return; }
+
+  const byVendor = {};
+  (data || []).forEach(c=>{
+    if(!byVendor[c.vendor_id]) byVendor[c.vendor_id] = [];
+    byVendor[c.vendor_id].push(c);
+  });
+
+  scorecardData = allVendorsAdmin.map(v=>{
+    const complaints = byVendor[v.id] || [];
+    const total = complaints.length;
+    const open = complaints.filter(c=>c.status==='open'||c.status==='in_progress').length;
+    const resolvedList = complaints.filter(c=>c.resolved_at);
+    const resolved = resolvedList.length;
+    let avgDays = null;
+    if(resolved > 0){
+      const totalDays = resolvedList.reduce((sum,c)=> sum + (new Date(c.resolved_at) - new Date(c.raised_at)) / 86400000, 0);
+      avgDays = (totalDays / resolved).toFixed(1);
+    }
+    const resolutionRate = total > 0 ? Math.round((resolved/total)*100) : null;
+    const rated = complaints.filter(c=>c.branch_rating);
+    const avgRating = rated.length > 0 ? (rated.reduce((s,c)=>s+c.branch_rating,0)/rated.length).toFixed(1) : null;
+    return { id: v.id, name: v.company_name, category: v.vendor_categories?.name || '', total, open, resolved, avgDays, resolutionRate, avgRating, ratedCount: rated.length };
+  }).filter(s => s.total > 0)
+    .sort((a,b)=> b.total - a.total);
+
+  renderScorecard();
+}
+
+function renderScorecard(){
+  const search = (document.getElementById('scorecardSearch')?.value || '').toLowerCase();
+  const list = scorecardData.filter(s => !search || s.name.toLowerCase().includes(search));
+  const container = document.getElementById('scorecardList');
+  if(list.length === 0){ container.innerHTML = '<div class="empty">No vendor complaint history yet</div>'; return; }
+  container.innerHTML = list.map(s=>`
+    <div class="v-card">
+      <div class="v-card-top">
+        <div>
+          ${s.category ? `<span class="v-cat-tag">${esc(s.category)}</span>` : ''}
+          <h3>${esc(s.name)}</h3>
+        </div>
+      </div>
+      <div class="score-stats">
+        <div class="score-stat"><div class="num">${s.total}</div><div class="lbl">Total</div></div>
+        <div class="score-stat"><div class="num" style="color:var(--bad);">${s.open}</div><div class="lbl">Open</div></div>
+        <div class="score-stat"><div class="num" style="color:var(--good);">${s.resolved}</div><div class="lbl">Resolved</div></div>
+        <div class="score-stat"><div class="num">${s.avgDays ?? '—'}</div><div class="lbl">Avg Days</div></div>
+        <div class="score-stat"><div class="num">${s.resolutionRate!==null ? s.resolutionRate+'%' : '—'}</div><div class="lbl">Resolved %</div></div>
+      </div>
+      ${s.avgRating ? `<div style="margin-top:9px;font-size:13px;color:var(--muted);">⭐ ${s.avgRating} / 5 <span style="color:#aaa;">(${s.ratedCount} rating${s.ratedCount>1?'s':''})</span></div>` : ''}
+    </div>
+  `).join('');
+}
+
+// ===================== VENDORS =====================
+async function loadVendorsAdmin(){
+  const { data, error } = await sb.from('vendor_vendors').select('*, vendor_categories(name), vendor_contacts(*)').order('company_name');
+  if(error){ console.error(error); return; }
+  allVendorsAdmin = data || [];
+  renderVendorsAdmin();
+  checkAmcAlerts();
+}
+function amcBadge(v){
+  if(!v.amc_expiry_date) return '';
+  const days = Math.ceil((new Date(v.amc_expiry_date) - new Date()) / 86400000);
+  if(days < 0) return `<span class="amc-badge expired">AMC Expired ${esc(v.amc_expiry_date)}</span>`;
+  if(days <= 30) return `<span class="amc-badge">AMC Expires in ${days}d (${esc(v.amc_expiry_date)})</span>`;
+  return '';
+}
+
+function checkAmcAlerts(){
+  const expiring = allVendorsAdmin.filter(v=>{
+    if(!v.amc_expiry_date) return false;
+    const days = Math.ceil((new Date(v.amc_expiry_date) - new Date()) / 86400000);
+    return days <= 30;
+  });
+  const banner = document.getElementById('amcAlertBanner');
+  if(expiring.length === 0){ banner.innerHTML = ''; return; }
+  banner.innerHTML = `<div class="alert-banner">⚠️ ${expiring.length} vendor(s) have AMC/contract expiring within 30 days or already expired — check Vendors tab.</div>`;
+}
+
+function renderVendorsAdmin(){
+  const search = document.getElementById('vendorSearch').value.toLowerCase();
+  const list = allVendorsAdmin.filter(v => !search || v.company_name.toLowerCase().includes(search));
+  const container = document.getElementById('vendorListAdmin');
+  if(list.length === 0){ container.innerHTML = '<div class="empty">No vendors found</div>'; return; }
+  container.innerHTML = list.map(v=>`
+    <div class="v-card">
+      <div class="v-card-top">
+        <div>
+          ${v.vendor_categories ? `<span class="v-cat-tag">${esc(v.vendor_categories.name)}</span>` : ''}
+          <h3>${esc(v.company_name)}</h3>
+        </div>
+        <span class="status-tag ${v.status}">${v.status}</span>
+      </div>
+      <div class="v-meta">
+        ${v.deals_in ? esc(v.deals_in) + '<br>' : ''}
+        ${(v.vendor_contacts||[]).length} contact(s)
+      </div>
+      ${amcBadge(v)}
+      ${v.contract_url ? `<div style="margin-top:6px;"><a href="${v.contract_url}" target="_blank" style="font-size:12px;color:var(--navy);font-weight:600;">📄 View Contract</a></div>` : ''}
+      <div class="v-actions">
+        <button class="btn-secondary" onclick="openVendorModal(${v.id})">Edit</button>
+        <button class="btn-danger" onclick="deleteVendor(${v.id})">Delete</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openVendorModal(id){
+  document.getElementById('vendorFormMsg').textContent = '';
+  if(id){
+    const v = allVendorsAdmin.find(x=>x.id===id);
+    document.getElementById('vendorModalTitle').textContent = 'Edit Vendor';
+    document.getElementById('vendorId').value = id;
+    document.getElementById('vCompanyName').value = v.company_name || '';
+    document.getElementById('vCategory').value = v.vendor_categories?.name || '';
+    document.getElementById('vStatus').value = v.status || 'active';
+    document.getElementById('vDealsIn').value = v.deals_in || '';
+    document.getElementById('vAddress').value = v.address || '';
+    document.getElementById('vGst').value = v.gst_no || '';
+    document.getElementById('vEmpanelment').value = v.empanelment_no || '';
+    document.getElementById('vWebsite').value = v.website || '';
+    document.getElementById('vNotes').value = v.notes || '';
+    document.getElementById('vAmcExpiry').value = v.amc_expiry_date || '';
+    document.getElementById('vContractFile').value = '';
+    document.getElementById('vContractExisting').innerHTML = v.contract_url
+      ? `<a href="${v.contract_url}" target="_blank" style="color:var(--navy);font-weight:600;">📄 View current document</a>` : '';
+    editingContacts = [...(v.vendor_contacts||[])];
+    document.getElementById('contactsSection').style.display = 'block';
+    renderContactsEdit();
+  } else {
+    document.getElementById('vendorModalTitle').textContent = 'Add Vendor';
+    document.getElementById('vendorId').value = '';
+    ['vCompanyName','vDealsIn','vAddress','vGst','vEmpanelment','vWebsite','vNotes','vAmcExpiry'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('vContractFile').value = '';
+    document.getElementById('vContractExisting').innerHTML = '';
+    document.getElementById('vCategory').value = '';
+    document.getElementById('vStatus').value = 'active';
+    editingContacts = [];
+    document.getElementById('contactsSection').style.display = 'none'; // contacts added after first save
+  }
+  document.getElementById('vendorOverlay').classList.add('show');
+}
+function closeVendorModal(){ document.getElementById('vendorOverlay').classList.remove('show'); }
+
+async function resolveCategoryId(catName){
+  catName = (catName || '').trim();
+  if(!catName) return null;
+  let cat = allCategoriesAdmin.find(c => c.name.toLowerCase() === catName.toLowerCase());
+  if(cat) return cat.id;
+  const { data: newCat, error } = await sb.from('vendor_categories')
+    .insert({ name: catName, display_order: allCategoriesAdmin.length }).select().single();
+  if(error){ console.error('Could not create category:', error); return null; }
+  allCategoriesAdmin.push(newCat);
+  document.getElementById('categoryDatalist').innerHTML += `<option value="${esc(newCat.name)}">`;
+  renderCategoryManage();
+  return newCat.id;
+}
+
+async function saveVendor(){
+  const name = document.getElementById('vCompanyName').value.trim();
+  const msg = document.getElementById('vendorFormMsg');
+  if(!name){ msg.textContent = 'Company name is required.'; msg.className='form-msg err'; return; }
+
+  const btn = document.getElementById('saveVendorBtn');
+  btn.disabled = true; btn.textContent = 'Saving…';
+
+  let contractUrl = undefined; // undefined = don't touch existing value unless a new file is uploaded
+  const file = document.getElementById('vContractFile').files[0];
+  if(file){
+    const path = `${Date.now()}_${file.name.replace(/\s+/g,'_')}`;
+    const { error: upErr } = await sb.storage.from('vendor-documents').upload(path, file);
+    if(upErr){
+      console.error('Document upload failed:', upErr);
+      msg.textContent = 'Document upload failed, saving vendor without it.';
+      msg.className = 'form-msg err';
+    } else {
+      const { data: urlData } = sb.storage.from('vendor-documents').getPublicUrl(path);
+      contractUrl = urlData?.publicUrl || undefined;
+    }
+  }
+
+  const payload = {
+    company_name: name,
+    category_id: await resolveCategoryId(document.getElementById('vCategory').value),
+    status: document.getElementById('vStatus').value,
+    deals_in: document.getElementById('vDealsIn').value.trim(),
+    address: document.getElementById('vAddress').value.trim(),
+    gst_no: document.getElementById('vGst').value.trim(),
+    empanelment_no: document.getElementById('vEmpanelment').value.trim(),
+    website: document.getElementById('vWebsite').value.trim(),
+    notes: document.getElementById('vNotes').value.trim(),
+    amc_expiry_date: document.getElementById('vAmcExpiry').value || null,
+    updated_at: new Date().toISOString()
+  };
+  if(contractUrl !== undefined) payload.contract_url = contractUrl;
+
+  const existingId = document.getElementById('vendorId').value;
+  let vendorId = existingId;
+
+  if(existingId){
+    const { error } = await sb.from('vendor_vendors').update(payload).eq('id', existingId);
+    if(error){ console.error('Update vendor failed:', error); msg.textContent='Could not save: '+error.message; msg.className='form-msg err'; btn.disabled=false; btn.textContent='Save Vendor'; return; }
+  } else {
+    const { data, error } = await sb.from('vendor_vendors').insert(payload).select().single();
+    if(error){ console.error('Insert vendor failed:', error); msg.textContent='Could not save: '+error.message; msg.className='form-msg err'; btn.disabled=false; btn.textContent='Save Vendor'; return; }
+    vendorId = data.id;
+    document.getElementById('vendorId').value = vendorId;
+    document.getElementById('contactsSection').style.display = 'block';
+  }
+
+  btn.disabled = false; btn.textContent = 'Save Vendor';
+  msg.textContent = 'Saved. You can now add contact persons below.';
+  msg.className = 'form-msg ok';
+  await loadVendorsAdmin();
+  await loadStats();
+}
+
+async function deleteVendor(id){
+  const { count } = await sb.from('vendor_complaints').select('*', { count:'exact', head:true }).eq('vendor_id', id);
+  if(count > 0){
+    if(!confirm(`This vendor has ${count} complaint(s) on record. Deleting will remove the vendor but complaint history stays linked by ID. Continue?`)) return;
+  } else if(!confirm('Delete this vendor and all its contacts?')){
+    return;
+  }
+  await sb.from('vendor_vendors').delete().eq('id', id);
+  await loadVendorsAdmin();
+  await loadStats();
+}
+
+// ===================== EXCEL BULK IMPORT =====================
+function downloadVendorTemplate(){
+  const wsData = [
+    ['company_name','category','deals_in','address','gst_no','empanelment_no','website','notes','status','amc_expiry_date'],
+    ['Sample Enterprises','AMC - Hardware','ATM hardware maintenance','Bengaluru','29ABCDE1234F1Z5','EMP-001','https://example.com','Sample row — delete before import','active','2026-12-31']
+  ];
+  const ws = XLSX.utils.aoa_to_sheet(wsData);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Vendors');
+  XLSX.writeFile(wb, 'vendor_import_template.xlsx');
+}
+
+function exportVendorsExcel(){
+  if(allVendorsAdmin.length === 0){ alert('No vendors to export.'); return; }
+  const rows = allVendorsAdmin.map(v=>({
+    'Company Name': v.company_name,
+    'Category': v.vendor_categories?.name || '',
+    'Deals In': v.deals_in || '',
+    'Address': v.address || '',
+    'GST No.': v.gst_no || '',
+    'Empanelment No.': v.empanelment_no || '',
+    'Website': v.website || '',
+    'Status': v.status,
+    'AMC Expiry': v.amc_expiry_date || '',
+    'Contacts': (v.vendor_contacts||[]).length,
+    'Notes': v.notes || ''
+  }));
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Vendors');
+  XLSX.writeFile(wb, `vendor_master_list_${new Date().toISOString().slice(0,10)}.xlsx`);
+}
+
+async function handleVendorImport(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = async (e)=>{
+    const wb = XLSX.read(new Uint8Array(e.target.result), { type:'array' });
+    const sheet = wb.Sheets[wb.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(sheet, { defval:'' });
+
+    if(rows.length === 0){ alert('No rows found in the file.'); event.target.value=''; return; }
+
+    let success = 0, failed = 0;
+    const failedRows = [];
+
+    for(const row of rows){
+      const companyName = String(row.company_name || '').trim();
+      if(!companyName){ failed++; continue; }
+
+      let categoryId = null;
+      const catName = String(row.category || '').trim();
+      if(catName){
+        let cat = allCategoriesAdmin.find(c => c.name.toLowerCase() === catName.toLowerCase());
+        if(!cat){
+          const { data: newCat, error: catErr } = await sb.from('vendor_categories')
+            .insert({ name: catName, display_order: allCategoriesAdmin.length }).select().single();
+          if(!catErr && newCat){ allCategoriesAdmin.push(newCat); cat = newCat; }
+        }
+        categoryId = cat ? cat.id : null;
+      }
+
+      const payload = {
+        company_name: companyName,
+        category_id: categoryId,
+        deals_in: String(row.deals_in || '').trim(),
+        address: String(row.address || '').trim(),
+        gst_no: String(row.gst_no || '').trim(),
+        empanelment_no: String(row.empanelment_no || '').trim(),
+        website: String(row.website || '').trim(),
+        notes: String(row.notes || '').trim(),
+        status: ['active','inactive','blacklisted'].includes(row.status) ? row.status : 'active',
+        amc_expiry_date: row.amc_expiry_date ? String(row.amc_expiry_date).trim() : null
+      };
+
+      const { error } = await sb.from('vendor_vendors').insert(payload);
+      if(error){ failed++; failedRows.push(`${companyName}: ${error.message}`); }
+      else success++;
+    }
+
+    event.target.value = '';
+    await loadCategoriesAdmin();
+    await loadVendorsAdmin();
+    await loadStats();
+
+    let msg = `Import complete: ${success} added, ${failed} failed.`;
+    if(failedRows.length) msg += '\n\nFailures:\n' + failedRows.slice(0,10).join('\n');
+    alert(msg);
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+// ===================== CONTACTS =====================
+function renderContactsEdit(){
+  const container = document.getElementById('contactsListEdit');
+  if(editingContacts.length === 0){ container.innerHTML = '<div style="font-size:12.5px;color:var(--muted);">No contacts added yet.</div>'; return; }
+  container.innerHTML = editingContacts.map(c=>`
+    <div class="contact-edit-row">
+      <div class="ce-info"><b>${esc(c.contact_name)}</b>${c.role?` · ${esc(c.role)}`:''}<span>${esc(c.mobile||'')}${c.email?' · '+esc(c.email):''}</span></div>
+      <button class="mini-del" onclick="deleteContact(${c.id})">✕</button>
+    </div>
+  `).join('');
+}
+async function addContact(){
+  const vendorId = document.getElementById('vendorId').value;
+  const name = document.getElementById('newContactName').value.trim();
+  if(!vendorId){ alert('Save the vendor first.'); return; }
+  if(!name){ alert('Contact name required.'); return; }
+  const payload = {
+    vendor_id: vendorId,
+    contact_name: name,
+    role: document.getElementById('newContactRole').value.trim(),
+    mobile: document.getElementById('newContactMobile').value.trim(),
+    email: document.getElementById('newContactEmail').value.trim(),
+    is_primary: editingContacts.length === 0
+  };
+  const { data, error } = await sb.from('vendor_contacts').insert(payload).select().single();
+  if(error){ console.error('Add contact failed:', error); alert('Could not add contact: '+error.message); return; }
+  editingContacts.push(data);
+  renderContactsEdit();
+  ['newContactName','newContactRole','newContactMobile','newContactEmail'].forEach(id=>document.getElementById(id).value='');
+  await loadVendorsAdmin();
+}
+async function deleteContact(id){
+  await sb.from('vendor_contacts').delete().eq('id', id);
+  editingContacts = editingContacts.filter(c=>c.id!==id);
+  renderContactsEdit();
+  await loadVendorsAdmin();
+}
+
+// ===================== COMPLAINTS =====================
+let currentComplaintsList = [];
+
+async function loadComplaintsAdmin(){
+  let q = sb.from('vendor_complaints').select('*, vendor_vendors(company_name), branches(name)').order('raised_at',{ascending:false});
+  if(activeComplaintStatus) q = q.eq('status', activeComplaintStatus);
+  const { data, error } = await q;
+  const container = document.getElementById('complaintListAdmin');
+  if(error){ container.innerHTML = '<div class="empty">Could not load complaints.</div>'; return; }
+  currentComplaintsList = data || [];
+  if(!data || data.length===0){ container.innerHTML = '<div class="empty">No complaints found</div>'; return; }
+  container.innerHTML = data.map(c=>`
+    <div class="complaint-card" onclick="openComplaintDetail(${c.id})">
+      <div class="cc-top">
+        <div>
+          <div class="cc-subject">${esc(c.subject)}</div>
+          <div class="cc-meta">${esc(c.vendor_vendors?.company_name||'')} · ${esc(c.branches?.name||c.branch_dpcd)}</div>
+        </div>
+        <span class="status-pill ${c.status}" style="cursor:default;">${statusLabel(c.status)}</span>
+      </div>
+      <div class="cc-meta" style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;">
+        <span class="priority-tag ${c.priority}">${c.priority}</span>
+        <span>${formatDate(c.raised_at)}</span>
+      </div>
+    </div>
+  `).join('');
+}
+function statusLabel(s){ return { open:'Open', in_progress:'In Progress', resolved:'Resolved', closed:'Closed' }[s] || s; }
+
+// ===================== COMPLAINT EXPORTS =====================
+function complaintsToRows(){
+  return currentComplaintsList.map(c=>({
+    'Subject': c.subject,
+    'Vendor': c.vendor_vendors?.company_name || '',
+    'Branch': c.branches?.name || c.branch_dpcd,
+    'Priority': c.priority,
+    'Status': statusLabel(c.status),
+    'Raised By': c.raised_by_name || '',
+    'Raised Mobile': c.raised_by_mobile || '',
+    'Raised At': formatDate(c.raised_at),
+    'Resolved At': c.resolved_at ? formatDate(c.resolved_at) : '',
+    'Remark': c.resolution_remark || ''
+  }));
+}
+
+function exportComplaintsExcel(){
+  if(currentComplaintsList.length === 0){ alert('No complaints to export.'); return; }
+  const ws = XLSX.utils.json_to_sheet(complaintsToRows());
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Complaints');
+  XLSX.writeFile(wb, `vendor_complaints_${new Date().toISOString().slice(0,10)}.xlsx`);
+}
+
+function exportComplaintsPDF(){
+  if(currentComplaintsList.length === 0){ alert('No complaints to export.'); return; }
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation:'landscape' });
+  doc.setFontSize(14);
+  doc.text('Vendor Complaints Report - RO Bengaluru North', 14, 14);
+  doc.setFontSize(9);
+  doc.text(`Generated: ${new Date().toLocaleString('en-IN')}`, 14, 20);
+
+  const rows = complaintsToRows();
+  doc.autoTable({
+    startY: 26,
+    head: [Object.keys(rows[0])],
+    body: rows.map(r => Object.values(r)),
+    styles: { fontSize: 7.5 },
+    headStyles: { fillColor: [10,38,71] }
+  });
+
+  const pageCount = doc.internal.getNumberOfPages();
+  for(let i=1;i<=pageCount;i++){
+    doc.setPage(i);
+    doc.setFontSize(8);
+    doc.text('Created by Pawan Singh · 894257', 14, doc.internal.pageSize.height - 8);
+  }
+  doc.save(`vendor_complaints_${new Date().toISOString().slice(0,10)}.pdf`);
+}
+
+async function openComplaintDetail(id){
+  const { data: c } = await sb.from('vendor_complaints').select('*, vendor_vendors(company_name), branches(name)').eq('id', id).single();
+  if(!c) return;
+  activeComplaintId = id;
+  const body = document.getElementById('complaintDetailBody');
+  body.innerHTML = `
+    <div style="margin-bottom:14px;">
+      <div style="font-size:16px;font-weight:700;">${esc(c.subject)}</div>
+      <div style="font-size:13px;color:var(--muted);margin-top:3px;">${esc(c.vendor_vendors?.company_name||'')} · ${esc(c.branches?.name||c.branch_dpcd)}</div>
+    </div>
+    ${c.description ? `<div style="font-size:13.5px;background:var(--bg);padding:10px 12px;border-radius:10px;margin-bottom:14px;">${esc(c.description)}</div>` : ''}
+    ${c.photo_url ? `<a href="${c.photo_url}" target="_blank"><img src="${c.photo_url}" style="width:100%;max-height:220px;object-fit:cover;border-radius:10px;margin-bottom:14px;display:block;"></a>` : ''}
+    <div class="field-row" style="margin-bottom:14px;">
+      <div class="field" style="margin-bottom:0;"><label>Raised By</label><div style="font-size:14px;margin-top:6px;">${esc(c.raised_by_name||'—')}</div></div>
+      <div class="field" style="margin-bottom:0;"><label>Mobile</label><div style="font-size:14px;margin-top:6px;">${esc(c.raised_by_mobile||'—')}</div></div>
+    </div>
+    ${c.branch_rating ? `<div style="font-size:13px;color:var(--muted);margin-bottom:14px;">Branch Rating: <span style="color:#d4af37;font-weight:700;">${'⭐'.repeat(c.branch_rating)}</span> (${c.branch_rating}/5)</div>` : ''}
+    <div class="field">
+      <label>Status</label>
+      <select id="detailStatus">
+        <option value="open" ${c.status==='open'?'selected':''}>Open</option>
+        <option value="in_progress" ${c.status==='in_progress'?'selected':''}>In Progress</option>
+        <option value="resolved" ${c.status==='resolved'?'selected':''}>Resolved</option>
+        <option value="closed" ${c.status==='closed'?'selected':''}>Closed</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Resolution Remark</label>
+      <textarea id="detailRemark" rows="3" placeholder="Action taken / update for branch…">${esc(c.resolution_remark||'')}</textarea>
+    </div>
+    <button class="submit-btn" onclick="updateComplaintStatus()">Update Status</button>
+    <div class="form-msg" id="complaintDetailMsg"></div>
+  `;
+  document.getElementById('complaintOverlay').classList.add('show');
+}
+function closeComplaintDetail(){ document.getElementById('complaintOverlay').classList.remove('show'); }
+
+async function updateComplaintStatus(){
+  const status = document.getElementById('detailStatus').value;
+  const remark = document.getElementById('detailRemark').value.trim();
+  const msg = document.getElementById('complaintDetailMsg');
+
+  const updatePayload = { status, resolution_remark: remark, updated_at: new Date().toISOString() };
+  if(status === 'resolved' || status === 'closed') updatePayload.resolved_at = new Date().toISOString();
+
+  const { error } = await sb.from('vendor_complaints').update(updatePayload).eq('id', activeComplaintId);
+  if(error){ msg.textContent='Could not update.'; msg.className='form-msg err'; return; }
+
+  await sb.from('vendor_complaint_history').insert({
+    complaint_id: activeComplaintId, status, remark, updated_by: 'Admin'
+  });
+
+  msg.textContent = 'Status updated.';
+  msg.className = 'form-msg ok';
+  await loadComplaintsAdmin();
+  await loadStats();
+  await loadScorecard();
+  setTimeout(closeComplaintDetail, 700);
+}
+
+// ===================== HELPERS =====================
+function formatDate(d){ return new Date(d).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
+function esc(s){ return (s||'').toString().replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+function bindAdminEvents(){
+  document.querySelectorAll('.tabs button').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+      document.getElementById('panel-'+btn.dataset.tab).classList.add('active');
+    });
+  });
+  document.getElementById('vendorSearch').addEventListener('input', renderVendorsAdmin);
+  document.querySelectorAll('#statusChips .chip').forEach(chip=>{
+    chip.addEventListener('click', ()=>{
+      document.querySelectorAll('#statusChips .chip').forEach(c=>c.classList.remove('active'));
+      chip.classList.add('active');
+      activeComplaintStatus = chip.dataset.status;
+      loadComplaintsAdmin();
+    });
+  });
+  document.getElementById('vendorOverlay').addEventListener('click', e=>{ if(e.target.id==='vendorOverlay') closeVendorModal(); });
+  document.getElementById('complaintOverlay').addEventListener('click', e=>{ if(e.target.id==='complaintOverlay') closeComplaintDetail(); });
+  document.getElementById('branchLocSearch').addEventListener('input', renderBranchesAdmin);
+  document.getElementById('branchLocOverlay').addEventListener('click', e=>{ if(e.target.id==='branchLocOverlay') closeBranchLocModal(); });
+  document.getElementById('scorecardSearch').addEventListener('input', renderScorecard);
+  document.getElementById('settingsOverlay').addEventListener('click', e=>{ if(e.target.id==='settingsOverlay') closeSettingsModal(); });
+}
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=> navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+
+// ===================== PWA INSTALL =====================
+let deferredInstallPrompt = null;
+window.addEventListener('beforeinstallprompt', (e)=>{
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  document.getElementById('installBtn').style.display = 'inline-flex';
+});
+async function installApp(){
+  if(!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  document.getElementById('installBtn').style.display = 'none';
+}
+</script>
+</body>
+</html>

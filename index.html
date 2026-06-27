@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>VendorPulse · Canara Bank RO Bengaluru North</title>
+<meta name="theme-color" content="#0A2647">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 fill=%22%230A2647%22/><text x=%2250%22 y=%2268%22 font-size=%2260%22 fill=%22%23D4AF37%22 text-anchor=%22middle%22 font-family=%22Arial%22>V</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{
+    --navy:#0A2647;
+    --navy-deep:#06182f;
+    --gold:#D4AF37;
+    --gold-soft:#f3e3ad;
+    --bg:#F6F7FB;
+    --surface:#FFFFFF;
+    --line:#E4E8F0;
+    --text:#16213E;
+    --muted:#6B7686;
+    --good:#1E7E34;
+    --good-bg:#E8F5E9;
+    --warn:#B8860B;
+    --warn-bg:#FFF6DE;
+    --bad:#B3261E;
+    --bad-bg:#FDECEA;
+    --prog:#1A56A0;
+    --prog-bg:#E9F1FC;
+    --radius:14px;
+    --shadow:0 1px 2px rgba(10,38,71,.06),0 4px 16px rgba(10,38,71,.06);
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;}
+  h1,h2,h3,.display{font-family:'Outfit',sans-serif;}
+
+  header.top{
+    background:linear-gradient(135deg,var(--navy) 0%,var(--navy-deep) 100%);
+    color:#fff;padding:18px 16px 46px;position:relative;overflow:hidden;
+  }
+  header.top::after{
+    content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;
+    border-radius:50%;background:radial-gradient(circle,rgba(212,175,55,.25),transparent 70%);
+  }
+  .brand-row{display:flex;align-items:center;gap:10px;}
+  .brand-mark{width:34px;height:34px;border-radius:9px;background:var(--gold);color:var(--navy);
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-family:'Outfit',sans-serif;font-size:16px;flex-shrink:0;}
+  .brand-text{font-size:12.5px;letter-spacing:.04em;color:#cfd9ec;font-weight:500;}
+  h1.page-title{font-size:23px;font-weight:700;margin:14px 0 2px;letter-spacing:-.01em;}
+  .page-sub{font-size:13.5px;color:#aebbd6;margin:0;}
+
+  .shell{max-width:640px;margin:0 auto;padding:0 14px 90px;}
+
+  /* ===== BRANCH LOGIN ===== */
+  #branchLoginScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;
+    background:linear-gradient(135deg,var(--navy) 0%,var(--navy-deep) 100%);}
+  .login-card{background:#fff;border-radius:18px;padding:30px 24px;width:100%;max-width:380px;box-shadow:0 10px 40px rgba(0,0,0,.25);}
+  .login-mark{width:46px;height:46px;border-radius:12px;background:var(--gold);color:var(--navy);
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;margin-bottom:14px;font-family:'Outfit',sans-serif;}
+  .login-card h2{margin:0 0 4px;font-size:20px;}
+  .login-card p{margin:0 0 20px;font-size:13px;color:var(--muted);}
+  .login-card label{font-size:11.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;}
+  .login-card select, .login-card input{width:100%;padding:13px;border-radius:10px;border:1.5px solid var(--line);
+    font-size:15px;margin:6px 0 14px;font-family:'Inter',sans-serif;}
+  .login-card button.primary{width:100%;padding:13px;background:var(--navy);color:#fff;border:none;border-radius:10px;
+    font-weight:700;font-size:15px;font-family:'Inter',sans-serif;cursor:pointer;}
+  .login-err{color:var(--bad);font-size:13px;margin-top:2px;text-align:center;min-height:18px;}
+  .header-branch-tag{font-size:12px;color:#cfd9ec;background:rgba(255,255,255,.12);padding:5px 10px;
+    border-radius:8px;display:inline-flex;align-items:center;gap:6px;margin-top:10px;}
+  .switch-branch-btn{background:rgba(255,255,255,.12);border:none;color:#fff;font-size:12px;font-weight:600;
+    padding:7px 12px;border-radius:8px;cursor:pointer;font-family:'Inter',sans-serif;}
+  select, input, textarea{
+    width:100%;font-family:'Inter',sans-serif;font-size:15px;padding:11px 12px;border-radius:10px;
+    border:1.5px solid var(--line);background:#fff;color:var(--text);margin-top:6px;
+  }
+  select:focus, input:focus, textarea:focus{outline:none;border-color:var(--navy);}
+
+  .section-label{display:flex;align-items:center;justify-content:space-between;margin:26px 0 10px;}
+  .section-label h2{font-size:16px;margin:0;font-weight:700;}
+  .count-chip{background:var(--gold-soft);color:#7a5c0a;font-size:12px;font-weight:700;padding:3px 9px;border-radius:20px;}
+
+  .search-row{position:relative;margin-bottom:10px;}
+  .search-row input{padding-left:36px;}
+  .search-row svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);}
+
+  .chip-row{display:flex;gap:7px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px;-webkit-overflow-scrolling:touch;}
+  .chip-row::-webkit-scrollbar{display:none;}
+  .chip{flex-shrink:0;font-size:12.5px;font-weight:600;padding:7px 13px;border-radius:20px;background:#fff;
+    border:1.5px solid var(--line);color:var(--muted);cursor:pointer;white-space:nowrap;}
+  .chip.active{background:var(--navy);color:#fff;border-color:var(--navy);}
+
+  .vendor-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:15px;margin-bottom:12px;box-shadow:var(--shadow);}
+  .v-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+  .v-name{font-size:16px;font-weight:700;margin:0 0 2px;}
+  .v-cat{display:inline-block;font-size:11px;font-weight:700;color:var(--navy);background:#EEF2FA;
+    padding:3px 9px;border-radius:6px;margin-bottom:6px;letter-spacing:.02em;}
+  .v-deals{font-size:13.5px;color:var(--muted);line-height:1.45;margin:4px 0 10px;}
+  .v-status{font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;white-space:nowrap;}
+  .v-status.inactive{background:var(--bad-bg);color:var(--bad);}
+  .v-status.active{background:var(--good-bg);color:var(--good);}
+
+  .contact-list{border-top:1px dashed var(--line);padding-top:10px;margin-top:4px;}
+  .contact-row{display:flex;align-items:center;justify-content:space-between;padding:7px 0;}
+  .contact-info{font-size:13.5px;}
+  .contact-info b{font-weight:600;}
+  .contact-role{color:var(--muted);font-size:12px;}
+  .contact-actions{display:flex;gap:8px;}
+  .icon-btn{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    border:1.5px solid var(--line);background:#fff;text-decoration:none;color:var(--navy);flex-shrink:0;}
+  .icon-btn.wa{color:#1ea34c;border-color:#cdeedb;}
+  .icon-btn.call{color:var(--navy);}
+
+  .complain-btn{width:100%;margin-top:12px;background:var(--navy);color:#fff;border:none;border-radius:10px;
+    padding:11px;font-size:14px;font-weight:700;font-family:'Inter',sans-serif;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;gap:7px;}
+  .complain-btn:active{background:var(--navy-deep);}
+
+  .complaint-item{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:13px;margin-bottom:10px;}
+  .ci-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;}
+  .ci-subject{font-weight:700;font-size:14px;margin:0 0 3px;}
+  .ci-vendor{font-size:12.5px;color:var(--muted);}
+  .status-pill{font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;white-space:nowrap;}
+  .status-pill.open{background:var(--bad-bg);color:var(--bad);}
+  .status-pill.in_progress{background:var(--prog-bg);color:var(--prog);}
+  .status-pill.resolved,.status-pill.closed{background:var(--good-bg);color:var(--good);}
+  .ci-date{font-size:11.5px;color:var(--muted);margin-top:6px;}
+
+  .empty{text-align:center;padding:34px 16px;color:var(--muted);font-size:13.5px;}
+  .empty svg{margin-bottom:8px;opacity:.5;}
+
+  /* Modal */
+  .overlay{position:fixed;inset:0;background:rgba(10,20,40,.5);display:none;align-items:flex-end;justify-content:center;z-index:50;}
+  .overlay.show{display:flex;}
+  .modal{background:#fff;width:100%;max-width:640px;border-radius:18px 18px 0 0;padding:20px 18px 26px;
+    max-height:88vh;overflow-y:auto;animation:slideUp .25s ease;}
+  @keyframes slideUp{from{transform:translateY(30px);opacity:0;}to{transform:translateY(0);opacity:1;}}
+  .modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+  .modal-head h3{margin:0;font-size:17px;}
+  .modal-close{width:30px;height:30px;border-radius:50%;background:var(--bg);border:none;display:flex;
+    align-items:center;justify-content:center;cursor:pointer;color:var(--muted);}
+  .field{margin-bottom:13px;}
+  .priority-row{display:flex;gap:7px;}
+  .priority-row .pchip{flex:1;text-align:center;padding:9px 0;border-radius:9px;border:1.5px solid var(--line);
+    font-size:12.5px;font-weight:700;cursor:pointer;color:var(--muted);}
+  .priority-row .pchip.sel{border-color:var(--navy);background:var(--navy);color:#fff;}
+  .submit-btn{width:100%;background:var(--navy);color:#fff;border:none;border-radius:10px;padding:13px;
+    font-weight:700;font-size:15px;font-family:'Inter',sans-serif;cursor:pointer;margin-top:6px;}
+  .submit-btn:disabled{opacity:.5;}
+  .form-msg{font-size:13px;text-align:center;margin-top:10px;font-weight:600;}
+  .form-msg.err{color:var(--bad);}
+  .form-msg.ok{color:var(--good);}
+
+  .tabbar{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);
+    display:flex;z-index:30;padding-bottom:env(safe-area-inset-bottom);}
+  .tabbar button{flex:1;background:none;border:none;padding:11px 0 9px;display:flex;flex-direction:column;
+    align-items:center;gap:3px;color:var(--muted);font-family:'Inter',sans-serif;font-size:11px;font-weight:600;cursor:pointer;}
+  .tabbar button.active{color:var(--navy);}
+  .tabbar button.active svg{stroke:var(--navy);}
+
+  .view{display:none;}
+  .view.active{display:block;}
+
+  footer.foot{text-align:center;font-size:11px;color:var(--muted);padding:18px 0 6px;}
+
+  .skeleton{background:linear-gradient(90deg,#eee 25%,#f5f5f5 50%,#eee 75%);background-size:200% 100%;
+    animation:shimmer 1.3s infinite;border-radius:10px;height:90px;margin-bottom:12px;}
+  @keyframes shimmer{0%{background-position:200% 0;}100%{background-position:-200% 0;}}
+</style>
+</head>
+<body>
+
+<div id="branchLoginScreen">
+  <div class="login-card">
+    <div class="login-mark">V</div>
+    <h2>VendorPulse</h2>
+    <p>Branch Login · RO Bengaluru North</p>
+    <label for="loginBranchSelect">Your Branch</label>
+    <select id="loginBranchSelect">
+      <option value="">Select your branch…</option>
+    </select>
+    <label for="loginPin">PIN</label>
+    <input type="tel" id="loginPin" maxlength="6" placeholder="Enter PIN" onkeydown="if(event.key==='Enter')branchLogin()">
+    <button class="primary" onclick="branchLogin()">Login</button>
+    <div class="login-err" id="loginErr"></div>
+  </div>
+</div>
+
+<div id="mainApp" style="display:none;">
+<header class="top">
+  <div class="shell" style="padding:0;">
+    <div class="brand-row" style="justify-content:space-between;">
+      <div class="brand-row" style="gap:10px;">
+        <div class="brand-mark">V</div>
+        <div class="brand-text">CANARA BANK · RO BENGALURU NORTH</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="switch-branch-btn" id="installBtn" onclick="installApp()" style="display:none;">📲 Install</button>
+        <button class="switch-branch-btn" onclick="switchBranch()">Switch</button>
+      </div>
+    </div>
+    <h1 class="page-title">VendorPulse</h1>
+    <p class="page-sub">Vendor Directory & Complaints — find vendors, contact them, or log an issue</p>
+    <div class="header-branch-tag">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V7l8-4 8 4v14M9 9h1m4 0h1m-6 4h1m4 0h1m-6 4h1m4 0h1"/></svg>
+      <span id="headerBranchName">—</span>
+    </div>
+    <div id="iosInstallBanner" style="display:none;margin-top:10px;font-size:11.5px;color:#cfd9ec;background:rgba(255,255,255,.12);padding:7px 10px;border-radius:8px;">
+      📲 Install: tap Share <b>⬆</b> then "Add to Home Screen"
+    </div>
+  </div>
+</header>
+
+<div class="shell">
+
+  <!-- ===== DIRECTORY VIEW ===== -->
+
+  <div class="view active" id="view-directory">
+    <div class="section-label">
+      <h2>Vendors</h2>
+      <span class="count-chip" id="vendorCount">0</span>
+    </div>
+
+    <div class="search-row">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9aa3b2" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input id="searchInput" placeholder="Search vendor or service…">
+    </div>
+
+    <div class="chip-row" id="categoryChips">
+      <div class="chip active" data-cat="">All</div>
+    </div>
+
+    <div id="vendorList">
+      <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+    </div>
+  </div>
+
+  <!-- ===== MY COMPLAINTS VIEW ===== -->
+  <div class="view" id="view-complaints">
+    <div class="section-label">
+      <h2>My Complaints</h2>
+      <span class="count-chip" id="complaintCount">0</span>
+    </div>
+    <div id="complaintsList">
+      <div class="empty">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#9aa3b2" stroke-width="1.6"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>
+        <div>Select your branch above to see complaint status</div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="foot">Created by Pawan Singh · 894257</footer>
+</div>
+
+<div class="tabbar">
+  <button class="active" data-tab="directory">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+    Directory
+  </button>
+  <button data-tab="complaints">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 11.5a8.5 8.5 0 1 1-3.8-7.1"/><path d="M21 4v6h-6"/></svg>
+    My Complaints
+  </button>
+</div>
+</div>
+
+<!-- ===== COMPLAINT MODAL ===== -->
+<div class="overlay" id="complaintOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Lodge Complaint</h3>
+      <button class="modal-close" onclick="closeComplaintModal()">✕</button>
+    </div>
+    <div id="modalVendorName" style="font-size:13px;color:var(--muted);margin-bottom:14px;"></div>
+
+    <div class="field">
+      <label>Subject *</label>
+      <input id="cSubject" placeholder="e.g. AMC service not attended">
+    </div>
+    <div class="field">
+      <label>Description</label>
+      <textarea id="cDescription" rows="3" placeholder="Describe the issue…"></textarea>
+    </div>
+    <div class="field">
+      <label>Priority</label>
+      <div class="priority-row" id="priorityRow">
+        <div class="pchip" data-p="low">Low</div>
+        <div class="pchip sel" data-p="normal">Normal</div>
+        <div class="pchip" data-p="high">High</div>
+        <div class="pchip" data-p="urgent">Urgent</div>
+      </div>
+    </div>
+    <div class="field">
+      <label>Your Name *</label>
+      <input id="cName" placeholder="Staff name">
+    </div>
+    <div class="field">
+      <label>Your Mobile</label>
+      <input id="cMobile" placeholder="10-digit mobile" maxlength="10">
+    </div>
+    <div class="field">
+      <label>Attach Photo (optional)</label>
+      <input type="file" id="cPhoto" accept="image/*" capture="environment">
+    </div>
+
+    <button class="submit-btn" id="submitComplaintBtn" onclick="submitComplaint()">Submit Complaint</button>
+    <div class="form-msg" id="formMsg"></div>
+    <div id="notifyAdminBox" style="margin-top:10px;"></div>
+  </div>
+</div>
+
+<!-- ===== WHATSAPP ISSUE MODAL ===== -->
+<div class="overlay" id="waOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Message Vendor</h3>
+      <button class="modal-close" onclick="closeWaModal()">✕</button>
+    </div>
+    <div id="waContactInfo" style="font-size:13px;color:var(--muted);margin-bottom:14px;"></div>
+    <div class="field">
+      <label>Describe the issue (optional)</label>
+      <textarea id="waIssueText" rows="3" placeholder="e.g. ATM UPS battery backup not working since 2 days"></textarea>
+    </div>
+    <button class="submit-btn" onclick="sendWaMessage()">Open in WhatsApp</button>
+    <div class="form-msg" id="waFormMsg"></div>
+  </div>
+</div>
+
+<!-- ===== FORCED PIN CHANGE MODAL ===== -->
+<div class="overlay" id="pinChangeOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Set Your Branch PIN</h3>
+    </div>
+    <p style="font-size:13px;color:var(--muted);margin-top:-6px;">First login detected — please set a new PIN before continuing. This PIN will be needed for future logins.</p>
+    <div class="field">
+      <label>New PIN (4–6 digits)</label>
+      <input type="tel" id="newPin" maxlength="6" placeholder="Enter new PIN">
+    </div>
+    <div class="field">
+      <label>Confirm New PIN</label>
+      <input type="tel" id="confirmPin" maxlength="6" placeholder="Re-enter new PIN">
+    </div>
+    <button class="submit-btn" onclick="setNewPin()">Save PIN & Continue</button>
+    <div class="form-msg" id="pinChangeMsg"></div>
+  </div>
+</div>
+
+<script>
+// ===================== CONFIG =====================
+const SUPABASE_URL = 'https://ffbyevyaghwhudeunadc.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZmYnlldnlhZ2h3aHVkZXVuYWRjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE2Nzc5NDgsImV4cCI6MjA5NzI1Mzk0OH0.LeRflHXlrkYKvJBwVdWh19FRMR19Slhtdj1Sd7wGj1s';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+let allVendors = [];
+let allCategories = [];
+let selectedCategory = '';
+let selectedPriority = 'normal';
+let activeVendorId = null;
+let activeVendorName = '';
+
+// ===================== BRANCH SESSION / LOGIN =====================
+let currentBranch = null;   // { dpcd, name }
+let pendingPin = null;      // { dpcd, oldPin, name } — used during forced first-login PIN change
+
+function loadSession(){
+  try { return JSON.parse(localStorage.getItem('vendor_branch_session')); } catch(e){ return null; }
+}
+function saveSession(session){ localStorage.setItem('vendor_branch_session', JSON.stringify(session)); }
+function clearSession(){ localStorage.removeItem('vendor_branch_session'); }
+
+async function loadLoginBranches(){
+  const { data, error } = await sb.from('branches').select('dpcd,name').order('name');
+  const sel = document.getElementById('loginBranchSelect');
+  if(error || !data){ console.error('loadLoginBranches failed:', error); return; }
+  data.forEach(b=>{
+    const opt = document.createElement('option');
+    opt.value = b.dpcd;
+    opt.textContent = `${b.name} (${b.dpcd})`;
+    sel.appendChild(opt);
+  });
+}
+
+async function branchLogin(){
+  const dpcd = document.getElementById('loginBranchSelect').value;
+  const pin = document.getElementById('loginPin').value.trim();
+  const errEl = document.getElementById('loginErr');
+  errEl.textContent = '';
+  if(!dpcd){ errEl.textContent = 'Select your branch'; return; }
+  if(!pin){ errEl.textContent = 'Enter PIN'; return; }
+
+  const { data: ok, error } = await sb.rpc('verify_vendor_branch_pin', { p_dpcd: dpcd, p_pin: pin });
+  if(error || ok !== true){ errEl.textContent = 'Incorrect PIN'; return; }
+
+  const { data: row } = await sb.from('vendor_branch_auth').select('pin_changed').eq('branch_dpcd', dpcd).single();
+  const branchOpt = document.querySelector(`#loginBranchSelect option[value="${dpcd}"]`);
+  const branchName = branchOpt ? branchOpt.textContent.replace(/\s*\(.*\)$/, '') : dpcd;
+
+  if(row && row.pin_changed === false){
+    pendingPin = { dpcd, oldPin: pin, name: branchName };
+    document.getElementById('pinChangeMsg').textContent = '';
+    document.getElementById('newPin').value = '';
+    document.getElementById('confirmPin').value = '';
+    document.getElementById('pinChangeOverlay').classList.add('show');
+    return;
+  }
+
+  enterApp({ dpcd, name: branchName });
+}
+
+async function setNewPin(){
+  const newPin = document.getElementById('newPin').value.trim();
+  const confirmPin = document.getElementById('confirmPin').value.trim();
+  const msg = document.getElementById('pinChangeMsg');
+  if(newPin.length < 4){ msg.textContent = 'PIN must be at least 4 digits.'; msg.className = 'form-msg err'; return; }
+  if(newPin !== confirmPin){ msg.textContent = 'PINs do not match.'; msg.className = 'form-msg err'; return; }
+  if(newPin === '1234'){ msg.textContent = 'Please choose a PIN different from the default.'; msg.className = 'form-msg err'; return; }
+
+  const { data: ok, error } = await sb.rpc('change_vendor_branch_pin', {
+    p_dpcd: pendingPin.dpcd, p_old_pin: pendingPin.oldPin, p_new_pin: newPin
+  });
+  if(error || ok !== true){ msg.textContent = 'Could not update PIN. Try again.'; msg.className = 'form-msg err'; return; }
+
+  document.getElementById('pinChangeOverlay').classList.remove('show');
+  enterApp({ dpcd: pendingPin.dpcd, name: pendingPin.name });
+  pendingPin = null;
+}
+
+async function loadBranchExtras(dpcd){
+  // GPS: prefer RON Navigator's branch table (DishaGPS source), fall back to master branches.lat/lng if missing there
+  const { data: gps, error: gpsErr } = await sb.from('ron_branches').select('lat,lng').eq('dpcd', dpcd).maybeSingle();
+  if(gpsErr) console.error('ron_branches GPS fetch failed:', gpsErr);
+
+  const { data: branchRow, error: branchErr } = await sb.from('branches').select('id,landline,cug_mobile,lat,lng').eq('dpcd', dpcd).maybeSingle();
+  if(branchErr) console.error('branches fetch failed:', branchErr);
+
+  let staffContacts = [];
+  if(branchRow?.id){
+    const { data: staffRows, error: staffErr } = await sb.from('branch_staff')
+      .select('name,designation,mobile,is_branch_head,display_order')
+      .eq('branch_id', branchRow.id)
+      .order('is_branch_head', { ascending:false })
+      .order('display_order', { ascending:true })
+      .limit(2);
+    if(staffErr) console.error('branch_staff fetch failed:', staffErr);
+    staffContacts = staffRows || [];
+  }
+
+  const lat = gps?.lat ?? branchRow?.lat ?? null;
+  const lng = gps?.lng ?? branchRow?.lng ?? null;
+  if(!lat || !lng) console.warn(`No GPS coordinates found for branch ${dpcd} in either ron_branches or branches.`);
+
+  return {
+    lat, lng,
+    landline: branchRow?.landline ?? '',
+    cug_mobile: branchRow?.cug_mobile ?? '',
+    staffContacts
+  };
+}
+
+async function enterApp(session){
+  currentBranch = session;
+  const extras = await loadBranchExtras(session.dpcd);
+  currentBranch = { ...currentBranch, ...extras };
+  saveSession(session); // session storage keeps just dpcd/name; extras refetched each load (GPS can change)
+  document.getElementById('branchLoginScreen').style.display = 'none';
+  document.getElementById('mainApp').style.display = 'block';
+  document.getElementById('headerBranchName').textContent = session.name;
+  loadDirectoryData();
+}
+
+function switchBranch(){
+  clearSession();
+  location.reload();
+}
+
+function getBranch(){ return currentBranch ? currentBranch.dpcd : null; }
+
+async function bootstrap(){
+  await loadLoginBranches();
+  const session = loadSession();
+  if(session && session.dpcd){ enterApp(session); }
+}
+
+// ===================== DIRECTORY DATA =====================
+let adminNotifyNumber = null;
+
+async function loadAdminNotifyNumber(){
+  const { data } = await sb.from('vendor_admin').select('notify_whatsapp').eq('id', 1).maybeSingle();
+  adminNotifyNumber = data?.notify_whatsapp || null;
+}
+
+async function loadDirectoryData(){
+  await loadAdminNotifyNumber();
+  await loadCategories();
+  await loadVendors();
+  bindEvents();
+}
+
+async function loadCategories(){
+  const { data, error } = await sb.from('vendor_categories').select('*').order('display_order');
+  if(error || !data) return;
+  allCategories = data;
+  const row = document.getElementById('categoryChips');
+
+  const allChip = row.querySelector('.chip[data-cat=""]');
+  if(allChip){
+    allChip.onclick = ()=> selectCategory('', allChip);
+  }
+
+  data.forEach(c=>{
+    const chip = document.createElement('div');
+    chip.className = 'chip';
+    chip.dataset.cat = c.id;
+    chip.textContent = c.name;
+    chip.onclick = ()=> selectCategory(c.id, chip);
+    row.appendChild(chip);
+  });
+}
+
+async function loadVendors(){
+  const { data, error } = await sb
+    .from('vendor_vendors')
+    .select('*, vendor_categories(name), vendor_contacts(*)')
+    .eq('status','active')
+    .order('company_name');
+  if(error){ console.error(error); document.getElementById('vendorList').innerHTML = '<div class="empty">Could not load vendors. Check connection.</div>'; return; }
+  allVendors = data || [];
+  renderVendors();
+}
+
+function selectCategory(catId, chipEl){
+  selectedCategory = catId;
+  document.querySelectorAll('#categoryChips .chip').forEach(c=>c.classList.remove('active'));
+  chipEl.classList.add('active');
+  renderVendors();
+}
+
+function renderVendors(){
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  let list = allVendors.filter(v=>{
+    const matchCat = !selectedCategory || v.category_id == selectedCategory;
+    const matchSearch = !search || v.company_name.toLowerCase().includes(search) || (v.deals_in||'').toLowerCase().includes(search);
+    return matchCat && matchSearch;
+  });
+
+  document.getElementById('vendorCount').textContent = list.length;
+  const container = document.getElementById('vendorList');
+
+  if(list.length === 0){
+    container.innerHTML = `<div class="empty">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#9aa3b2" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <div>No vendors match your search</div></div>`;
+    return;
+  }
+
+  container.innerHTML = list.map(v=>{
+    const contacts = (v.vendor_contacts||[]).sort((a,b)=> (b.is_primary?1:0)-(a.is_primary?1:0));
+    const contactsHtml = contacts.length ? `<div class="contact-list">${contacts.map(c=>`
+      <div class="contact-row">
+        <div class="contact-info"><b>${esc(c.contact_name)}</b>${c.role ? `<div class="contact-role">${esc(c.role)}</div>`:''}</div>
+        <div class="contact-actions">
+          ${c.mobile ? `<button type="button" class="icon-btn wa" onclick="openWaModal('${escAttr(c.contact_name)}','${digitsOnly(c.mobile)}','${escAttr(v.company_name)}')" title="WhatsApp">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 14.4c-.3-.1-1.6-.8-1.9-.9-.2-.1-.4-.1-.6.1-.2.2-.6.9-.8 1-.1.2-.3.2-.5.1-1.5-.7-2.5-1.3-3.5-2.9-.1-.2-.1-.4.1-.6.2-.2.5-.5.6-.7.1-.2.1-.4 0-.6-.1-.2-.6-1.5-.8-2-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.2.2-.9.9-.9 2.1 0 1.2.9 2.4 1 2.6.1.2 1.8 2.8 4.4 3.8 2.1.8 2.5.6 3 .6.5-.1 1.6-.7 1.8-1.3.2-.6.2-1.1.1-1.2-.1-.1-.2-.1-.4-.2z"/><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l4.9-1.3A10 10 0 1 0 12 2z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+          </button>`:''}
+          ${c.mobile ? `<a class="icon-btn call" href="tel:${digitsOnly(c.mobile)}" title="Call">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.2-1.2a2 2 0 0 1 2.1-.5c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.7 2z"/></svg>
+          </a>`:''}
+        </div>
+      </div>`).join('')}</div>` : '';
+
+    return `<div class="vendor-card">
+      <div class="v-top">
+        <div>
+          ${v.vendor_categories ? `<div class="v-cat">${esc(v.vendor_categories.name)}</div>` : ''}
+          <h3 class="v-name">${esc(v.company_name)}</h3>
+        </div>
+      </div>
+      ${v.deals_in ? `<div class="v-deals">${esc(v.deals_in)}</div>` : ''}
+      ${contactsHtml}
+      <button class="complain-btn" onclick="openComplaintModal(${v.id}, '${escAttr(v.company_name)}')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+        Lodge Complaint
+      </button>
+    </div>`;
+  }).join('');
+}
+
+// ===================== COMPLAINT MODAL =====================
+function openComplaintModal(vendorId, vendorName){
+  if(!getBranch()){ alert('Please select your branch first.'); return; }
+  activeVendorId = vendorId;
+  activeVendorName = vendorName;
+  document.getElementById('modalVendorName').textContent = `Vendor: ${vendorName}`;
+  document.getElementById('cSubject').value = '';
+  document.getElementById('cDescription').value = '';
+  document.getElementById('cName').value = '';
+  document.getElementById('cMobile').value = '';
+  document.getElementById('cPhoto').value = '';
+  document.getElementById('formMsg').textContent = '';
+  document.getElementById('notifyAdminBox').innerHTML = '';
+  selectedPriority = 'normal';
+  document.querySelectorAll('.pchip').forEach(p=>p.classList.toggle('sel', p.dataset.p==='normal'));
+  document.getElementById('complaintOverlay').classList.add('show');
+}
+function closeComplaintModal(){
+  document.getElementById('complaintOverlay').classList.remove('show');
+}
+
+async function submitComplaint(){
+  const subject = document.getElementById('cSubject').value.trim();
+  const name = document.getElementById('cName').value.trim();
+  const msg = document.getElementById('formMsg');
+  if(!subject || !name){
+    msg.textContent = 'Subject and your name are required.';
+    msg.className = 'form-msg err';
+    return;
+  }
+  const btn = document.getElementById('submitComplaintBtn');
+  btn.disabled = true; btn.textContent = 'Submitting…';
+
+  let photoUrl = null;
+  const file = document.getElementById('cPhoto').files[0];
+  if(file){
+    const path = `${getBranch()}/${Date.now()}_${file.name.replace(/\s+/g,'_')}`;
+    const { error: upErr } = await sb.storage.from('vendor-complaints').upload(path, file);
+    if(upErr){
+      console.error('Photo upload failed:', upErr);
+    } else {
+      const { data: urlData } = sb.storage.from('vendor-complaints').getPublicUrl(path);
+      photoUrl = urlData?.publicUrl || null;
+    }
+  }
+
+  const { error } = await sb.from('vendor_complaints').insert({
+    vendor_id: activeVendorId,
+    branch_dpcd: getBranch(),
+    raised_by_name: name,
+    raised_by_mobile: document.getElementById('cMobile').value.trim(),
+    subject,
+    description: document.getElementById('cDescription').value.trim(),
+    priority: selectedPriority,
+    photo_url: photoUrl
+  });
+
+  btn.disabled = false; btn.textContent = 'Submit Complaint';
+
+  if(error){
+    console.error(error);
+    msg.textContent = 'Could not submit. Try again.';
+    msg.className = 'form-msg err';
+    return;
+  }
+  msg.textContent = 'Complaint submitted successfully.';
+  msg.className = 'form-msg ok';
+
+  if(adminNotifyNumber){
+    const alertMsg = buildAdminAlertMessage(subject, activeVendorName);
+    const waUrl = `https://wa.me/91${digitsOnly(adminNotifyNumber)}?text=${encodeURIComponent(alertMsg)}`;
+    const opened = window.open(waUrl, '_blank');
+    const box = document.getElementById('notifyAdminBox');
+    if(!opened){
+      box.innerHTML = `<a href="${waUrl}" target="_blank" style="display:block;text-align:center;background:var(--bg);border-radius:10px;padding:10px;font-size:13px;font-weight:700;color:var(--navy);text-decoration:none;">🔔 Tap to notify Admin via WhatsApp</a>`;
+    }
+  }
+
+  setTimeout(()=>{ closeComplaintModal(); loadComplaints(); }, 1400);
+}
+
+function buildAdminAlertMessage(subject, vendorName){
+  return `🔔 New Vendor Complaint\n\n`
+    + `Branch: ${currentBranch.name} (DPCD: ${currentBranch.dpcd})\n`
+    + `Vendor: ${vendorName}\n`
+    + `Priority: ${selectedPriority.toUpperCase()}\n`
+    + `Subject: ${subject}\n`
+    + `Raised By: ${document.getElementById('cName').value.trim()}\n`
+    + `Time: ${new Date().toLocaleString('en-IN')}`;
+}
+
+// ===================== MY COMPLAINTS =====================
+async function loadComplaints(){
+  const dpcd = getBranch();
+  const container = document.getElementById('complaintsList');
+  if(!dpcd){
+    container.innerHTML = `<div class="empty">Select your branch above to see complaint status</div>`;
+    return;
+  }
+  container.innerHTML = `<div class="skeleton"></div><div class="skeleton"></div>`;
+
+  const { data, error } = await sb
+    .from('vendor_complaints')
+    .select('*, vendor_vendors(company_name)')
+    .eq('branch_dpcd', dpcd)
+    .order('raised_at', { ascending:false });
+
+  if(error || !data){ container.innerHTML = '<div class="empty">Could not load complaints.</div>'; return; }
+  document.getElementById('complaintCount').textContent = data.length;
+
+  if(data.length===0){
+    container.innerHTML = `<div class="empty">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#9aa3b2" stroke-width="1.6"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>
+      <div>No complaints raised yet</div></div>`;
+    return;
+  }
+
+  container.innerHTML = data.map(c=>`
+    <div class="complaint-item">
+      <div class="ci-top">
+        <div>
+          <div class="ci-subject">${esc(c.subject)}</div>
+          <div class="ci-vendor">${esc(c.vendor_vendors?.company_name||'')}</div>
+        </div>
+        <span class="status-pill ${c.status}">${statusLabel(c.status)}</span>
+      </div>
+      ${c.resolution_remark ? `<div style="font-size:12.5px;color:var(--muted);margin-top:7px;border-top:1px dashed var(--line);padding-top:7px;"><b>Remark:</b> ${esc(c.resolution_remark)}</div>` : ''}
+      ${c.photo_url ? `<a href="${c.photo_url}" target="_blank" style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--navy);font-weight:600;margin-top:8px;text-decoration:none;">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>
+        View Photo</a>` : ''}
+      ${renderRatingBlock(c)}
+      <div class="ci-date">${formatDate(c.raised_at)}</div>
+    </div>`).join('');
+}
+
+function renderRatingBlock(c){
+  if(c.status !== 'resolved' && c.status !== 'closed') return '';
+  if(c.branch_rating){
+    return `<div style="font-size:12.5px;margin-top:8px;color:#b8860b;">Your rating: ${'⭐'.repeat(c.branch_rating)}</div>`;
+  }
+  return `<div style="margin-top:9px;border-top:1px dashed var(--line);padding-top:8px;">
+    <div style="font-size:11.5px;color:var(--muted);font-weight:600;margin-bottom:5px;">Rate this vendor</div>
+    <div style="display:flex;gap:4px;">
+      ${[1,2,3,4,5].map(n=>`<button type="button" onclick="rateComplaint(${c.id},${n})" style="background:none;border:none;font-size:20px;cursor:pointer;padding:2px;line-height:1;">⭐</button>`).join('')}
+    </div>
+  </div>`;
+}
+
+async function rateComplaint(complaintId, rating){
+  const { error } = await sb.from('vendor_complaints').update({ branch_rating: rating }).eq('id', complaintId);
+  if(error){ console.error('Rating failed:', error); alert('Could not save rating.'); return; }
+  loadComplaints();
+}
+
+function statusLabel(s){
+  return { open:'Open', in_progress:'In Progress', resolved:'Resolved', closed:'Closed' }[s] || s;
+}
+
+// ===================== HELPERS =====================
+function buildBranchMapsLink(){
+  if(currentBranch && currentBranch.lat && currentBranch.lng){
+    return `https://www.google.com/maps?q=${currentBranch.lat},${currentBranch.lng}`;
+  }
+  return null;
+}
+
+function buildBranchContactsBlock(){
+  const contacts = currentBranch.staffContacts || [];
+  if(contacts.length === 0){
+    const fallback = (currentBranch.cug_mobile || currentBranch.landline || '').trim();
+    return fallback ? `📞 Branch Contact: ${fallback}\n` : '';
+  }
+  let block = `📞 Branch Contacts:\n`;
+  contacts.forEach(s=>{
+    const role = s.is_branch_head ? 'Branch Head' : (s.designation || 'Official');
+    block += `- ${s.name} (${role}) - ${s.mobile || '—'}\n`;
+  });
+  return block;
+}
+
+function buildVendorWaMessage(contactName, vendorName, issueText){
+  const mapsLink = buildBranchMapsLink();
+  let msg = `Hello ${contactName},\n\n`;
+  msg += `This is *${currentBranch.name}* (DPCD: ${currentBranch.dpcd}), Canara Bank - RO Bengaluru North.\n\n`;
+  if(issueText){
+    msg += `Issue: ${issueText}\n`;
+  } else {
+    msg += `We need your service support related to *${vendorName}*.\n`;
+  }
+  if(mapsLink) msg += `\n📍 Branch Location: ${mapsLink}\n`;
+  msg += buildBranchContactsBlock();
+  msg += `\nKindly arrange to attend at the earliest.\n\nRegards,\n${currentBranch.name}`;
+  return msg;
+}
+
+let waTarget = null; // { contactName, mobile, vendorName }
+
+function openWaModal(contactName, mobile, vendorName){
+  waTarget = { contactName, mobile, vendorName };
+  document.getElementById('waContactInfo').textContent = `To: ${contactName} · ${vendorName}`;
+  document.getElementById('waIssueText').value = '';
+  document.getElementById('waFormMsg').textContent = '';
+  document.getElementById('waOverlay').classList.add('show');
+  setTimeout(()=> document.getElementById('waIssueText').focus(), 150);
+}
+function closeWaModal(){ document.getElementById('waOverlay').classList.remove('show'); waTarget = null; }
+
+function sendWaMessage(){
+  if(!waTarget) return;
+  const issue = document.getElementById('waIssueText').value.trim();
+  const msg = buildVendorWaMessage(waTarget.contactName, waTarget.vendorName, issue);
+  window.open(`https://wa.me/91${waTarget.mobile}?text=${encodeURIComponent(msg)}`, '_blank');
+  closeWaModal();
+}
+
+function digitsOnly(s){ return (s||'').replace(/\D/g,''); }
+function formatDate(d){ return new Date(d).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
+function esc(s){ return (s||'').replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function escAttr(s){ return esc(s).replace(/'/g,"\\'"); }
+
+function bindEvents(){
+  document.getElementById('searchInput').addEventListener('input', renderVendors);
+  document.querySelectorAll('.priority-row .pchip').forEach(p=>{
+    p.addEventListener('click', ()=>{
+      selectedPriority = p.dataset.p;
+      document.querySelectorAll('.pchip').forEach(x=>x.classList.remove('sel'));
+      p.classList.add('sel');
+    });
+  });
+  document.querySelectorAll('.tabbar button').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('.tabbar button').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+      document.getElementById('view-'+btn.dataset.tab).classList.add('active');
+      if(btn.dataset.tab === 'complaints') loadComplaints();
+    });
+  });
+  document.getElementById('complaintOverlay').addEventListener('click', e=>{
+    if(e.target.id === 'complaintOverlay') closeComplaintModal();
+  });
+  document.getElementById('waOverlay').addEventListener('click', e=>{
+    if(e.target.id === 'waOverlay') closeWaModal();
+  });
+}
+
+bootstrap();
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=> navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+
+// ===================== PWA INSTALL =====================
+let deferredInstallPrompt = null;
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+const isIos = /iphone|ipad|ipod/.test(window.navigator.userAgent.toLowerCase());
+
+window.addEventListener('beforeinstallprompt', (e)=>{
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  document.getElementById('installBtn').style.display = 'inline-flex';
+});
+
+async function installApp(){
+  if(!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  document.getElementById('installBtn').style.display = 'none';
+}
+
+if(isIos && !isStandalone){
+  document.getElementById('iosInstallBanner').style.display = 'block';
+}
+</script>
+</body>
+</html>
